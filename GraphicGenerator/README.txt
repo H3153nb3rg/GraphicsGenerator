@@ -1,0 +1,24 @@
+Graphic Generator 0.2.0
+
+Getting started
+  1. Install Processing 4: https://processing.org/download/
+  2. Unzip the folder GraphicGenerator. Keep the folder name as it is.
+  3. Open GraphicGenerator.pde and press Play. No extra libraries are needed.
+
+Controls
+  The two large sliders drive the whole image: diffuse to crisp, chaos to order.
+  Towards chaos, more overlapping and translucent objects appear. Towards diffuse, they blur along their motion.
+  Dragging a detail slider pins it (orange). Right-click releases it, R releases all.
+  Motion angle: 0 = sideways, 90 = vertical. Pigment mix: 0 = simple transparency, 1 = mixes like paint.
+  Sliders marked "Option" are off until you move them: rotation, explosion, blur, fray.
+  A, F and T roll a new layout, new colors and a new texture independently.
+  P changes the palette, G the format, M switches the passepartout on and off.
+  Click the image to see that spot at print resolution, click again to return.
+  S saves the settings, O opens them. The folder examples contains eight settings files to try.
+  D exports TIFF and PNG (16 bit, sRGB profile, correct dpi) plus the matching JSON file.
+
+All files are written to the subfolder output.
+Width, height, margin and dpi (72 to 720) can be changed in the JSON file under "format".
+
+Printing
+  Print the TIFF at 100% size, without scaling.

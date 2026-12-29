@@ -1,0 +1,42 @@
+{
+  "effective": {
+    "grey_veil": 0,
+    "offset": 0.5,
+    "rotation": 0,
+    "count": 41.68220520019531,
+    "fray_mm": 0,
+    "shadow_strength": 0.42500001192092896,
+    "blur_mm": 0.05000000074505806,
+    "size_spread": 0.30000001192092896,
+    "shadow_length": 1.7000000476837158,
+    "motion_deg": 0,
+    "explosion": 0,
+    "variety": 0.6000000238418579,
+    "pigment_mix": 0.800000011920929,
+    "grain": 0.012000000104308128,
+    "opacity": 0.7120000123977661,
+    "motion_mm": 0,
+    "lines": 0.699999988079071,
+    "light_deg": 40,
+    "shape_size": 1
+  },
+  "pinned": {"motion_deg": 0},
+  "seeds": {
+    "layout": 4,
+    "color": 4,
+    "texture": 1
+  },
+  "format": {
+    "margin_mm": 25,
+    "passepartout": true,
+    "width_mm": 420,
+    "height_mm": 594,
+    "dpi": 360
+  },
+  "palette": "Night",
+  "version": "0.2.0",
+  "master": {
+    "definition": 1,
+    "order": 0.5
+  }
+}
