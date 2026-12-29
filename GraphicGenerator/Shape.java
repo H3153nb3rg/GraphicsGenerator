@@ -23,6 +23,8 @@ public class Shape {
   public boolean line;                // Thin line: no rim light, no fraying
   public int quarterTurns;            // Quarter turns; odd values only if hw == hh
   public float momentum = 1;          // Length factor and sign of the motion
+  public float motion;                // Motion blur of this shape in mm, 0 = crisp
+  public float wx = 1, wy = 0;        // Direction of the motion
   public int group;                   // Shapes of one group move together
   public int id;                      // Seeds a noise field of its own for each shape
 

@@ -1,4 +1,4 @@
-// Graphic Generator 0.2
+// Graphic Generator 0.3
 // Controls on the left, preview on the right. Start with the Play button in Processing 4.
 // Scene, Renderer and Export live in the .java tabs and work in millimeters.
 
@@ -222,7 +222,7 @@ void mouseReleased() { dragging = null; }
 final int MASTER_Y = 44;
 final int DETAIL_Y = 158;
 
-int rowHeight() { return height < 860 ? 16 : 21; }     // tighter on small screens
+int rowHeight() { return height < 890 ? 15 : 20; }     // tighter on small screens
 int rowY(int i) { return DETAIL_Y + i * rowHeight(); }
 
 String controlUnderMouse() {

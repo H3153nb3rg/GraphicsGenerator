@@ -1,11 +1,12 @@
 {
   "effective": {
-    "grey_veil": 0.38499999046325684,
+    "grey_veil": 0.16500000655651093,
     "offset": 0.5,
+    "angle_step": 90,
     "rotation": 0,
-    "count": 41.68220520019531,
+    "count": 42,
     "fray_mm": 0,
-    "shadow_strength": 0.25,
+    "shadow_strength": 0.42500001192092896,
     "blur_mm": 0.05000000074505806,
     "size_spread": 0.30000001192092896,
     "shadow_length": 1.7000000476837158,
@@ -13,17 +14,21 @@
     "explosion": 0,
     "variety": 0.6000000238418579,
     "pigment_mix": 0.800000011920929,
-    "grain": 0.032999999821186066,
-    "opacity": 0.628000020980835,
-    "motion_mm": 47.17247772216797,
+    "grain": 0.021000001579523087,
+    "opacity": 0.7120000123977661,
+    "motion_mm": 28.625843048095703,
     "lines": 0.699999988079071,
+    "blurred_layers": 0.6050000190734863,
     "light_deg": 40,
     "shape_size": 1
   },
-  "pinned": {"motion_deg": 0},
+  "pinned": {
+    "angle_step": 90,
+    "count": 42
+  },
   "seeds": {
-    "layout": 3,
-    "color": 3,
+    "layout": 4,
+    "color": 4,
     "texture": 1
   },
   "format": {
@@ -34,9 +39,9 @@
     "dpi": 360
   },
   "palette": "Night",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "master": {
-    "definition": 0.30000001192092896,
+    "definition": 0.699999988079071,
     "order": 0.5
   }
 }

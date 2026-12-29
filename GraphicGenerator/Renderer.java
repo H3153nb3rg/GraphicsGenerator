@@ -12,7 +12,7 @@ public class Renderer {
   final Scene scene;
   final Settings s;
   final float edge, fray, grain, shadow, lx, ly;
-  /** Motion blur: length in mm, direction, grey share, pigment mix. */
+  /** Motion blur of the ground: length in mm and direction. Shapes carry their own. Then grey share and pigment mix. */
   final float motion, wx, wy, greyVeil, pigment;
   /** Progress 0..1, for display. */
   public volatile float progress = 0;
@@ -23,7 +23,7 @@ public class Renderer {
     edge = s.value("blur_mm"); fray = s.value("fray_mm"); grain = s.value("grain");
     shadow = s.value("shadow_strength");
     double w = Math.toRadians(s.value("light_deg"));
-    motion = s.value("motion_mm"); greyVeil = s.value("grey_veil"); pigment = s.value("pigment_mix");
+    motion = s.value("motion_mm") * Math.min(1, s.value("blurred_layers") * 1.5f); greyVeil = s.value("grey_veil"); pigment = s.value("pigment_mix");
     double wr = Math.toRadians(s.value("motion_deg"));
     wx = (float) Math.cos(wr); wy = (float) Math.sin(wr);
     // Direction in which the shadow falls. 0 degrees = right, 90 degrees = down.
@@ -50,7 +50,7 @@ public class Renderer {
     float ax = ox + xa * px, ay = oy + ya * px, ex = ox + xe * px, ey = oy + ye * px;
     ArrayList<Shape> near = new ArrayList<Shape>();
     for (Shape f : scene.shapes) {
-      float r = f.radius() + edge + fray + px + f.elevation * 0.8f + motion * 2.4f;
+      float r = f.radius() + edge + fray + px + f.elevation * 0.8f + f.motion * 2.4f;
       float sx = lx * f.elevation, sy = ly * f.elevation;
       if (f.cx + r + Math.max(0, sx) < ax || f.cx - r + Math.min(0, sx) > ex) continue;
       if (f.cy + r + Math.max(0, sy) < ay || f.cy - r + Math.min(0, sy) > ey) continue;
@@ -91,8 +91,9 @@ public class Renderer {
     }
 
     float blur = Math.max(px, edge * 2);
-    float motionShare = motion <= 0 ? 0 : 0.5f + 0.5f * Math.min(1, motion / 50);
     for (Shape f : fs) {
+      float motion = f.motion, wx = f.wx, wy = f.wy;
+      float motionShare = motion <= 0 ? 0 : 0.5f + 0.5f * Math.min(1, motion / 50);
       if (f.line) { line(c, f, x, y, px); continue; }
       float d = f.distance(x, y);
       if (fray > 0 && Math.abs(d) < fray + blur)
@@ -101,7 +102,7 @@ public class Renderer {
       // Coverage: sharp core plus the veil left by the motion
       float core = coverage(d, blur, f.thickness()), a = core, streak = 0.5f;
       if (motion > 0 && d < motion * 2.4f + blur) {
-        streak = noise(across * 0.35f, along * 0.006f, s.seedTexture * 37 + f.id);
+        streak = noise((-x * wy + y * wx) * 0.35f, (x * wx + y * wy) * 0.006f, s.seedTexture * 37 + f.id);
         float travel = motion * f.momentum * (0.15f + 1.5f * streak), reach = Math.abs(travel);
         if (d > -reach - blur && d < reach + blur) {
           float sum = 0, weightSum = 0, bz = blur + reach / MOTION_STEPS * 1.6f;
@@ -127,7 +128,7 @@ public class Renderer {
             lit -= coverage(ds, bw, f.thickness()) * (1 - q) * 2 / SHADOW_STEPS;
           }
           // Hardly any shadow below the shape's own translucent area, otherwise mixed colors turn muddy
-          float shade = 1 - shadow * f.opacity * (1 - Math.max(0, lit)) * (1 - 0.85f * a);
+          float shade = 1 - shadow * (1 - 0.5f * Math.min(1, motion / 60)) * f.opacity * (1 - Math.max(0, lit)) * (1 - 0.85f * a);
           for (int i = 0; i < 3; i++) c[i] *= shade;
         }
       }
@@ -147,8 +148,8 @@ public class Renderer {
       float g0 = channel(f.color1, 1) + (channel(f.color2, 1) - channel(f.color1, 1)) * v;
       float b0 = channel(f.color1, 2) + (channel(f.color2, 2) - channel(f.color1, 2)) * v;
       float luminance = 0.3f * r0 + 0.59f * g0 + 0.11f * b0;
-      float desaturation = greyVeil * (1 - 0.6f * a);          // the veil is greyer than the core
-      float o = a * f.opacity * (motion > 0 ? 1 - Math.min(0.5f, motion / 80) * (1 - streak) : 1);
+      float desaturation = motion <= 0 ? 0 : greyVeil * (1 - 0.6f * a);          // the veil is greyer than the core
+      float o = a * f.opacity * (motion > 0 ? (1 - 0.12f * Math.min(1, motion / 60)) * (1 - Math.min(0.5f, motion / 80) * (1 - streak)) : 1);
       for (int i = 0; i < 3; i++) {
         float q = i == 0 ? r0 : i == 1 ? g0 : b0;
         q += (luminance - q) * desaturation;
@@ -173,6 +174,7 @@ public class Renderer {
 
   /** Line: sharp only without motion. With motion it leaves a grey veil across its own direction. */
   private void line(float[] c, Shape f, float x, float y, float px) {
+    float motion = f.motion;
     float sharpness = clamp01(1 - motion / 5);
     float a = 0;
     if (sharpness > 0) a = sharpness * coverage(f.distance(x, y), Math.max(px, Math.min(edge * 2, 0.5f)), f.thickness()) * f.opacity;

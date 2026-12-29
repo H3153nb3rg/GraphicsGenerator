@@ -25,6 +25,7 @@ public class Scene {
     random = new Random(s.seedLayout * 7919L + 17);
     floorY = y0 + h * z(0.74f, 0.82f);
     ArrayList<Shape> base = composition();
+    assignMotion(base);
     disturb(base);
   }
 
@@ -256,6 +257,43 @@ public class Scene {
     return r;
   }
 
+  // ---------- motion per layer ----------
+
+  private static final int ANGLE_LAYERS = 3;
+
+  /**
+   * Blurs the lower layers and keeps the upper ones crisp. The deeper a shape lies, the stronger its motion.
+   * The blurred part is split into three layers, each turned by the angle step against the one below.
+   */
+  private void assignMotion(ArrayList<Shape> base) {
+    float motion = s.value("motion_mm"), share = s.value("blurred_layers");
+    float angle = s.value("motion_deg"), step = s.value("angle_step");
+    if (motion <= 0 || share <= 0) return;
+    ArrayList<Shape> solids = new ArrayList<Shape>(), lines = new ArrayList<Shape>();
+    for (Shape f : base) (f.line ? lines : solids).add(f);
+
+    // A group takes the depth of its lowest member, so inlays stay with their field
+    HashMap<Integer, Float> depth = new HashMap<Integer, Float>();
+    for (int i = 0; i < solids.size(); i++)
+      if (!depth.containsKey(solids.get(i).group)) depth.put(solids.get(i).group, i / (float) solids.size());
+
+    int top = 0;
+    for (int i = 0; i < solids.size(); i++) {
+      Shape f = solids.get(i);
+      float below = share - depth.get(f.group);
+      if (below <= 0) continue;
+      top = i + 1;
+      f.motion = motion * (share >= 1 ? 1 : Math.min(1, 0.45f + 1.2f * below / share));
+      int layer = Math.min(ANGLE_LAYERS - 1, (int) (ANGLE_LAYERS * depth.get(f.group) / share));
+      double a = Math.toRadians(angle + layer * step);
+      f.wx = (float) Math.cos(a); f.wy = (float) Math.sin(a);
+    }
+    // Lines become grey veils: they belong to the blurred part, below the crisp shapes
+    for (Shape f : lines) f.motion = motion;
+    base.clear();
+    base.addAll(solids.subList(0, top)); base.addAll(lines); base.addAll(solids.subList(top, solids.size()));
+  }
+
   // ---------- disturbance ----------
 
   private void disturb(ArrayList<Shape> base) {
@@ -324,7 +362,7 @@ public class Scene {
       t.elevation = f.line ? 0 : f.elevation * (0.3f + 0.7f * h4);
       int c = mix(f.color1, f.color2, Settings.clamp(0.5f + ly / (2 * f.hh), 0, 1));
       t.color1 = t.color2 = c;
-      t.momentum = f.momentum; t.opacity = f.opacity; t.line = f.line; t.id = f.id * 1009 + j * f.nx + i;
+      t.momentum = f.momentum; t.motion = f.motion; t.wx = f.wx; t.wy = f.wy; t.opacity = f.opacity; t.line = f.line; t.id = f.id * 1009 + j * f.nx + i;
       t.prepare();
       fragments.add(t);
     }

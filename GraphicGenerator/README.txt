@@ -1,4 +1,4 @@
-Graphic Generator 0.2.0
+Graphic Generator 0.3.0
 
 Getting started
   1. Install Processing 4: https://processing.org/download/
@@ -9,6 +9,8 @@ Controls
   The two large sliders drive the whole image: diffuse to crisp, chaos to order.
   Towards chaos, more overlapping and translucent objects appear. Towards diffuse, they blur along their motion.
   Dragging a detail slider pins it (orange). Right-click releases it, R releases all.
+  "Blurred layers" sets how much of the stack is blurred, counted from the bottom. The layers above stay crisp.
+  "Angle step per layer" turns the motion from layer to layer, 90 = alternating sideways and vertical.
   Motion angle: 0 = sideways, 90 = vertical. Pigment mix: 0 = simple transparency, 1 = mixes like paint.
   Sliders marked "Option" are off until you move them: rotation, explosion, blur, fray.
   A, F and T roll a new layout, new colors and a new texture independently.

@@ -1,32 +1,35 @@
 {
   "effective": {
-    "grey_veil": 0,
-    "offset": 0.3999999761581421,
+    "grey_veil": 0.16500000655651093,
+    "offset": 0.5,
+    "angle_step": 45,
     "rotation": 0,
-    "count": 30.498371124267578,
+    "count": 42,
     "fray_mm": 0,
-    "shadow_strength": 0.4399999976158142,
+    "shadow_strength": 0.42500001192092896,
     "blur_mm": 0.05000000074505806,
-    "size_spread": 0.23999999463558197,
+    "size_spread": 0.30000001192092896,
     "shadow_length": 1.7000000476837158,
-    "motion_deg": 0,
-    "explosion": 0.3499999940395355,
+    "motion_deg": 45,
+    "explosion": 0,
     "variety": 0.6000000238418579,
     "pigment_mix": 0.800000011920929,
-    "grain": 0.012000000104308128,
-    "opacity": 0.769599974155426,
-    "motion_mm": 0,
+    "grain": 0.021000001579523087,
+    "opacity": 0.7120000123977661,
+    "motion_mm": 28.625843048095703,
     "lines": 0.699999988079071,
+    "blurred_layers": 0.6050000190734863,
     "light_deg": 40,
     "shape_size": 1
   },
   "pinned": {
-    "explosion": 0.3499999940395355,
-    "motion_deg": 0
+    "motion_deg": 45,
+    "angle_step": 45,
+    "count": 42
   },
   "seeds": {
-    "layout": 8,
-    "color": 8,
+    "layout": 4,
+    "color": 4,
     "texture": 1
   },
   "format": {
@@ -36,10 +39,10 @@
     "height_mm": 594,
     "dpi": 360
   },
-  "palette": "Graphite",
-  "version": "0.2.0",
+  "palette": "Night",
+  "version": "0.3.0",
   "master": {
-    "definition": 1,
-    "order": 0.6000000238418579
+    "definition": 0.699999988079071,
+    "order": 0.5
   }
 }

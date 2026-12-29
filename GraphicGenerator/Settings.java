@@ -3,7 +3,7 @@ import processing.data.*;
 
 /** All settings of one image. Can be saved to and loaded from JSON without loss. */
 public class Settings {
-  public static final String VERSION = "0.2.0";
+  public static final String VERSION = "0.3.0";
 
   /** A detail control: JSON key, label, range, default value. */
   public static class Control {
@@ -18,7 +18,7 @@ public class Settings {
   }
 
   public static final Control[] CONTROLS = {
-    new Control("count",            "Extra objects",   0, 250, 0, true),
+    new Control("count",            "Extra objects",   0, 120, 0, true),
     new Control("variety",          "Shape variety",        0, 1, 0.6f, false),
     new Control("shape_size",       "Shape size",             0.5f, 1.6f, 1, false),
     new Control("size_spread",  "Size spread",        0, 1, 0, true),
@@ -30,6 +30,8 @@ public class Settings {
     new Control("light_deg",        "Light angle (deg)",  0, 360, 40, false),
     new Control("motion_mm",        "Motion (mm)",         0, 120, 0, true),
     new Control("motion_deg",     "Motion angle (deg)",     0, 180, 0, false),
+    new Control("angle_step",        "Angle step per layer",  0, 90, 0, false),
+    new Control("blurred_layers",    "Blurred layers",        0, 1, 0, true),
     new Control("grey_veil",          "Grey veil",          0, 1, 0, true),
     new Control("grain",          "Grain",               0, 0.15f, 0, true),
     new Control("lines",            "Lines",                0, 1, 0.7f, false),
@@ -39,8 +41,8 @@ public class Settings {
     new Control("fray_mm",    "Option: fray (mm)",   0, 20, 0, false),
   };
 
-  public float definition = 1;   // 0 diffuse .. 1 crisp
-  public float order = 1;       // 0 chaos .. 1 order
+  public float definition = 0.7f;   // 0 diffuse .. 1 crisp
+  public float order = 0.6f;       // 0 chaos .. 1 order
   public int seedLayout = 1, seedColor = 1, seedTexture = 1;
   public float widthMm = 420, heightMm = 594, marginMm = 25;
   /** Passepartout: white margin around the image, can be switched on and off. */
@@ -61,12 +63,13 @@ public class Settings {
     if (f != null) return f;
     float diffusion = 1 - definition, chaos = 1 - order;
     switch (key) {
-      case "count":           return 110 * (float) Math.pow(chaos, 1.4);
+      case "count":           return 42 * chaos;
       case "offset":          return chaos;
       case "size_spread":     return 0.6f * chaos;
-      case "opacity":         return 1 - 0.36f * Math.min(1, chaos * 1.6f) - 0.12f * diffusion;
-      case "shadow_strength": return 0.5f - 0.15f * chaos - 0.25f * diffusion;
-      case "motion_mm":       return 75 * (float) Math.pow(diffusion, 1.3);
+      case "opacity":         return 1 - 0.36f * Math.min(1, chaos * 1.6f);
+      case "shadow_strength": return 0.5f - 0.15f * chaos;
+      case "motion_mm":       return 75 * (float) Math.pow(diffusion, 0.8);
+      case "blurred_layers":   return Math.min(1, 0.35f + 0.85f * diffusion);
       case "grey_veil":       return 0.55f * diffusion;
       case "grain":           return 0.012f + 0.03f * diffusion;
       default:                return control(key).defaultValue;
@@ -124,6 +127,13 @@ public class Settings {
     s.order = clamp(master.getFloat("order", 1), 0, 1);
     for (Control r : CONTROLS)
       if (pinned.hasKey(r.key)) s.pinned.put(r.key, clamp(pinned.getFloat(r.key), r.min, r.max));
+    if (o.getString("version", "").startsWith("0.2")) {
+      // 0.2 blurred every layer and used other curves: keep those images close to what they were
+      JSONObject old = part(o, "effective");
+      for (String key : new String[] {"count", "motion_mm"})
+        if (!s.pinned.containsKey(key) && old.hasKey(key)) s.pinned.put(key, clamp(old.getFloat(key), control(key).min, control(key).max));
+      s.pinned.put("blurred_layers", 1f);
+    }
     s.palette = Palette.find(o.getString("palette", "Coral")).name;
     return s;
   }
