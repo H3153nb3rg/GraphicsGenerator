@@ -1,0 +1,40 @@
+{
+  "effective": {
+    "saturation": 1,
+    "warm_cool": 1,
+    "layer_opacity": 1,
+    "texture": 0.4000000059604645,
+    "layers": 690,
+    "light_contrast": 1,
+    "grain": 0.013500000350177288,
+    "rays": 0.6000000238418579,
+    "softness_mm": 0.0650000274181366,
+    "glow": 0.5,
+    "shape_size": 1,
+    "hubs": 24
+  },
+  "pinned": {},
+  "seeds": {
+    "layout": 3,
+    "color": 3,
+    "texture": 1
+  },
+  "format": {
+    "margin_mm": 25,
+    "passepartout": true,
+    "width_mm": 420,
+    "height_mm": 594,
+    "dpi": 360
+  },
+  "palette": "Spectrum",
+  "style": "prism",
+  "version": "0.4.0",
+  "export": {
+    "tiff": false,
+    "bits": 8
+  },
+  "master": {
+    "definition": 0.949999988079071,
+    "order": 0.3499999940395355
+  }
+}

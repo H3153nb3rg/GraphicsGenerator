@@ -1,6 +1,6 @@
-// Graphic Generator 0.3
+// Graphic Generator 0.4
 // Controls on the left, preview on the right. Start with the Play button in Processing 4.
-// Scene, Renderer and Export live in the .java tabs and work in millimeters.
+// Scenes, renderers and export live in the .java tabs and work in millimeters.
 
 import java.io.File;
 import java.util.ArrayList;
@@ -30,6 +30,12 @@ volatile String message = "";
 volatile Settings loadedSettings;
 
 String dragging = null;
+
+// Zones of the prism style, edited on the preview
+boolean zonesMode = false;
+int zone = -1;                 // selected zone
+boolean movingZone = false;
+String otherPalette = "Spectrum";   // palette of the style that is not shown
 PFont regularFont, boldFont;
 
 void settings() {
@@ -41,11 +47,11 @@ void setup() {
   surface.setResizable(true);
   regularFont = createFont("SansSerif", 12, true);
   boldFont = createFont("SansSerif.bold", 12, true);
-  String[] labels = { "New layout (A)", "New colors (F)", "New texture (T)", "Palette (P)", "Release all (R)", "Zoom 100% (L)", "Passepartout (M)", "Format (G)", "Open settings (O)", "Save settings (S)" };
-  String hotkeys = "aftprlmgos";
+  String[] labels = { "New layout (A)", "New colors (F)", "New texture (T)", "Palette (P)", "Release all (R)", "Zoom 100% (L)", "Passepartout (M)", "Format (G)", "Style (V)", "Zones (Z)", "Open settings (O)", "Save settings (S)" };
+  String hotkeys = "aftprlmgvzos";
   for (int i = 0; i < labels.length; i++)
     buttons.add(new Button(labels[i], hotkeys.charAt(i), 15 + (i % 2) * 152, 0, 146, 26, i / 2));
-  buttons.add(new Button("Export print file (D)", 'd', 15, 0, 298, 34, 5));
+  buttons.add(new Button("Export print file (D)", 'd', 15, 0, 298, 34, 6));
 }
 
 void draw() {
@@ -56,6 +62,7 @@ void draw() {
 
   background(58);
   if (preview != null) image(preview, previewX, previewY, previewW, previewH);
+  if (zonesMode) drawZones();
   drawPanel();
 }
 
@@ -74,7 +81,7 @@ void startPreview() {
   previewW = w; previewH = h;
   previewX = PANEL + (width - PANEL - w) / 2.0f;
   previewY = (height - h) / 2.0f;
-  final Renderer r = new Renderer(new Scene(s));
+  final Renderer r = Renderer.create(s);
   activeRenderer = r;
   new Thread(new Runnable() { public void run() {
     try {
@@ -133,7 +140,7 @@ void exportPrint() {
       float px = 25.4f / s.dpi;
       int w = Math.round(s.widthMm / px), h = Math.round(s.heightMm / px);
       message = "Rendering " + w + " x " + h + " pixels";
-      Renderer r = new Renderer(new Scene(s));
+      Renderer r = Renderer.create(s);
       exportRenderer = r;
       short[] rgb = r.render(0, 0, px, w, h);
       exportRenderer = null;
@@ -168,8 +175,10 @@ void runAction(char k) {
       break;
     case 'm': st.passepartout = !st.passepartout; break;
     case 'g': nextFormat(); break;
-    case 'r': st.pinned.clear(); break;
-    case 'l': zoomed = !zoomed; break;
+    case 'r': st.pinned.clear(); st.zones.clear(); zone = -1; break;
+    case 'v': toggleStyle(); break;
+    case 'z': toggleZones(); break;
+    case 'l': zoomed = !zoomed; zonesMode = false; break;
     case 'o': selectInput("Open settings (JSON)", "loadFile"); return;
     case 's': saveSettings(); return;
     case 'd': exportPrint(); return;
@@ -198,7 +207,102 @@ void invalidate() {
   if (rendering && activeRenderer != null) activeRenderer.cancelled = true;
 }
 
-void keyPressed() { if (key != CODED) runAction(Character.toLowerCase(key)); }
+void keyPressed() {
+  if (key != CODED) runAction(Character.toLowerCase(key));
+  else if (zonesMode && zone >= 0) {
+    if (keyCode == UP) changeZone(0, 0.05f);
+    if (keyCode == DOWN) changeZone(0, -0.05f);
+    if (keyCode == RIGHT) changeZone(0.1f, 0);
+    if (keyCode == LEFT) changeZone(-0.1f, 0);
+  }
+}
+
+void mouseWheel(MouseEvent event) {
+  int hit = zonesMode ? zoneAtMouse() : -1;
+  if (hit < 0) return;
+  zone = hit;
+  float step = event.getCount() > 0 ? -1 : 1;
+  if (event.isShiftDown()) changeZone(step * 0.1f, 0); else changeZone(0, step * 0.05f);
+}
+
+// ---------- zones ----------
+
+void toggleStyle() {
+  st.style = st.isPrism() ? "relief" : "prism";
+  String p = st.palette;
+  st.palette = otherPalette;
+  otherPalette = p;
+  zonesMode = false;
+}
+
+void toggleZones() {
+  if (!st.isPrism()) toggleStyle();
+  zonesMode = !zonesMode;
+  zoomed = false;
+  zone = -1;
+}
+
+float zoneScreenX(Zone z) { return previewX + (st.margin() + z.x * (st.widthMm - 2 * st.margin())) / st.widthMm * previewW; }
+float zoneScreenY(Zone z) { return previewY + (st.margin() + z.y * (st.heightMm - 2 * st.margin())) / st.heightMm * previewH; }
+
+int zoneAtMouse() {
+  ArrayList<Zone> list = st.activeZones();
+  int best = -1;
+  float near = 14;
+  for (int i = 0; i < list.size(); i++) {
+    float d = dist(mouseX, mouseY, zoneScreenX(list.get(i)), zoneScreenY(list.get(i)));
+    if (d < near) { near = d; best = i; }
+  }
+  return best;
+}
+
+/** The first change by hand turns the zones of the seed into zones of this image. */
+void ownZones() { if (st.zones.isEmpty()) st.zones.addAll(st.activeZones()); }
+
+void changeZone(float warmth, float light) {
+  ownZones();
+  Zone z = st.zones.get(zone);
+  z.warmth = constrain(z.warmth + warmth, -1, 1);
+  z.light = constrain(z.light + light, 0, 1);
+  invalidate();
+}
+
+void moveZone() {
+  Zone z = st.zones.get(zone);
+  z.x = constrain(((mouseX - previewX) / previewW * st.widthMm - st.margin()) / (st.widthMm - 2 * st.margin()), 0, 1);
+  z.y = constrain(((mouseY - previewY) / previewH * st.heightMm - st.margin()) / (st.heightMm - 2 * st.margin()), 0, 1);
+  invalidate();
+}
+
+void pressZone() {
+  int hit = zoneAtMouse();
+  if (mouseButton == RIGHT) {
+    if (hit >= 0 && st.activeZones().size() > 1) { ownZones(); st.zones.remove(hit); zone = -1; invalidate(); }
+    return;
+  }
+  ownZones();
+  if (hit < 0) { st.zones.add(new Zone(0, 0, 0, 0.5f)); hit = st.zones.size() - 1; }
+  zone = hit;
+  movingZone = true;
+  moveZone();
+}
+
+void drawZones() {
+  ArrayList<Zone> list = st.activeZones();
+  for (int i = 0; i < list.size(); i++) {
+    Zone z = list.get(i);
+    float x = zoneScreenX(z), y = zoneScreenY(z);
+    // Fill = light or shadow, ring = warm or cool
+    stroke(i == zone ? 255 : 0);
+    strokeWeight(i == zone ? 9 : 7);
+    fill(z.light * 255);
+    ellipse(x, y, 18, 18);
+    stroke(lerpColor(0xFF2F9BE0, 0xFFFF8A20, (z.warmth + 1) / 2));
+    strokeWeight(4);
+    ellipse(x, y, 18, 18);
+  }
+  noStroke();
+}
 
 void mousePressed() {
   for (Button k : buttons) if (k.contains()) { runAction(k.hotkey); return; }
@@ -207,6 +311,7 @@ void mousePressed() {
     if (dragging != null && mouseButton == RIGHT) { st.pinned.remove(dragging); dragging = null; invalidate(); }
     else if (dragging != null) drag();
   } else if (mouseX >= previewX && mouseX < previewX + previewW && mouseY >= previewY && mouseY < previewY + previewH) {
+    if (zonesMode) { pressZone(); return; }
     // Click on the image: show that spot at print resolution, click again to return
     if (!zoomed) {
       zoomX = (mouseX - previewX) / previewW * st.widthMm;
@@ -216,22 +321,22 @@ void mousePressed() {
   }
 }
 
-void mouseDragged() { if (dragging != null) drag(); }
-void mouseReleased() { dragging = null; }
+void mouseDragged() { if (dragging != null) drag(); else if (movingZone) moveZone(); }
+void mouseReleased() { dragging = null; movingZone = false; }
 
 // ---------- panel ----------
 
 final int MASTER_Y = 44;
 final int DETAIL_Y = 158;
 
-int rowHeight() { return height < 890 ? 15 : 20; }     // tighter on small screens
+int rowHeight() { return height < 890 ? 14 : 19; }     // tighter on small screens
 int rowY(int i) { return DETAIL_Y + i * rowHeight(); }
 
 String controlUnderMouse() {
   if (mouseY >= MASTER_Y && mouseY < MASTER_Y + 40) return "definition";
   if (mouseY >= MASTER_Y + 42 && mouseY < MASTER_Y + 82) return "order";
   int i = floor((mouseY - DETAIL_Y) / (float) rowHeight());
-  return i >= 0 && i < Settings.CONTROLS.length ? Settings.CONTROLS[i].key : null;
+  return i >= 0 && i < st.controls().size() ? st.controls().get(i).key : null;
 }
 
 void drag() {
@@ -258,8 +363,8 @@ void drawPanel() {
   textFont(regularFont);
   fill(150);
   text("Orange = pinned, right-click releases", 15, DETAIL_Y - 9);
-  for (int i = 0; i < Settings.CONTROLS.length; i++) {
-    Settings.Control r = Settings.CONTROLS[i];
+  for (int i = 0; i < st.controls().size(); i++) {
+    Settings.Control r = st.controls().get(i);
     float w = st.value(r.key), y = rowY(i) + 14;
     boolean isPinned = st.pinned.containsKey(r.key);
     fill(isPinned ? 0xFFF6B24E : 0xFFD0D0D0);
@@ -271,16 +376,16 @@ void drawPanel() {
     textAlign(LEFT, BASELINE);
   }
 
-  int bottom = rowY(Settings.CONTROLS.length) + 12;
+  int bottom = rowY(st.controls().size()) + 12;
   for (Button k : buttons) { k.y = bottom + k.row * 31; k.show(); }
-  int y = bottom + 5 * 31 + 54;
+  int y = bottom + 6 * 31 + 54;
   fill(150);
-  text("Palette " + st.palette + ", layout " + st.seedLayout + ", color " + st.seedColor, 15, y);
+  text("Style " + st.style + ", palette " + st.palette + ", layout " + st.seedLayout + ", color " + st.seedColor, 15, y);
   text(nf(st.widthMm, 0, 0) + " x " + nf(st.heightMm, 0, 0) + " mm, " + st.dpi + " dpi, " + (st.passepartout ? "margin " + nf(st.marginMm, 0, 0) + " mm" : "no margin"), 15, y + 17);
   Renderer r = exportRenderer;
   if (exporting && r != null) drawBar(15, y + 28, 298, r.progress, 0xFFF6B24E);
   fill(240);
-  text(message, 15, y + 36, 300, 70);
+  text(zonesMode ? "Zones: drag to move, click to add, right-click to delete. Wheel or up/down: light. Shift+wheel or left/right: warm and cool." : message, 15, y + 36, 300, 70);
 }
 
 void master(String left, String right, float v, int y) {

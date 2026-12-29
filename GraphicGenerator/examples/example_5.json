@@ -39,7 +39,8 @@
     "dpi": 360
   },
   "palette": "Night",
-  "version": "0.3.1",
+  "style": "relief",
+  "version": "0.4.0",
   "export": {
     "tiff": false,
     "bits": 8

@@ -3,7 +3,7 @@ import processing.data.*;
 
 /** All settings of one image. Can be saved to and loaded from JSON without loss. */
 public class Settings {
-  public static final String VERSION = "0.3.1";
+  public static final String VERSION = "0.4.0";
 
   /** A detail control: JSON key, label, range, default value. */
   public static class Control {
@@ -11,34 +11,49 @@ public class Settings {
     public final float min, max, defaultValue;
     /** true: follows a master control as long as the value is not pinned. */
     public final boolean followsMaster;
-    Control(String key, String label, float min, float max, float defaultValue, boolean followsMaster) {
+    /** Style that uses this control: RELIEF, PRISM or BOTH. */
+    public final int style;
+    Control(String key, String label, float min, float max, float defaultValue, boolean followsMaster, int style) {
+      this.style = style;
       this.key = key; this.label = label; this.min = min; this.max = max;
       this.defaultValue = defaultValue; this.followsMaster = followsMaster;
     }
   }
 
+  static final int BOTH = 0, RELIEF = 1, PRISM = 2;
+
   public static final Control[] CONTROLS = {
-    new Control("count",            "Extra objects",   0, 120, 0, true),
-    new Control("variety",          "Shape variety",        0, 1, 0.6f, false),
-    new Control("shape_size",       "Shape size",             0.5f, 1.6f, 1, false),
-    new Control("size_spread",  "Size spread",        0, 1, 0, true),
-    new Control("offset",           "Offset",               0, 1, 0, true),
-    new Control("opacity",         "Opacity",             0.1f, 1, 0, true),
-    new Control("pigment_mix",      "Pigment mix",          0, 1, 0.8f, false),
-    new Control("shadow_strength",  "Shadow strength",       0, 0.9f, 0, true),
-    new Control("shadow_length",   "Shadow length",        0, 4, 1.7f, false),
-    new Control("light_deg",        "Light angle (deg)",  0, 360, 40, false),
-    new Control("motion_mm",        "Motion (mm)",         0, 120, 0, true),
-    new Control("motion_deg",     "Motion angle (deg)",     0, 180, 90, false),
-    new Control("angle_step",        "Angle step per layer",  0, 90, 0, false),
-    new Control("blurred_layers",    "Blurred layers",        0, 1, 0, true),
-    new Control("grey_veil",          "Grey veil",          0, 1, 0, true),
-    new Control("grain",          "Grain",               0, 0.15f, 0, true),
-    new Control("lines",            "Lines",                0, 1, 0.7f, false),
-    new Control("rotation",           "Option: rotation",       0, 1, 0, false),
-    new Control("explosion",        "Option: explosion",     0, 1, 0, false),
-    new Control("blur_mm",          "Option: blur (mm)",     0.02f, 15, 0.05f, false),
-    new Control("fray_mm",    "Option: fray (mm)",   0, 20, 0, false),
+    new Control("count",            "Extra objects",   0, 120, 0, true, RELIEF),
+    new Control("variety",          "Shape variety",        0, 1, 0.6f, false, RELIEF),
+    new Control("shape_size",       "Shape size",             0.5f, 1.6f, 1, false, BOTH),
+    new Control("size_spread",  "Size spread",        0, 1, 0, true, RELIEF),
+    new Control("offset",           "Offset",               0, 1, 0, true, RELIEF),
+    new Control("opacity",         "Opacity",             0.1f, 1, 0, true, RELIEF),
+    new Control("pigment_mix",      "Pigment mix",          0, 1, 0.8f, false, RELIEF),
+    new Control("shadow_strength",  "Shadow strength",       0, 0.9f, 0, true, RELIEF),
+    new Control("shadow_length",   "Shadow length",        0, 4, 1.7f, false, RELIEF),
+    new Control("light_deg",        "Light angle (deg)",  0, 360, 40, false, RELIEF),
+    new Control("motion_mm",        "Motion (mm)",         0, 120, 0, true, RELIEF),
+    new Control("motion_deg",     "Motion angle (deg)",     0, 180, 90, false, RELIEF),
+    new Control("angle_step",        "Angle step per layer",  0, 90, 0, false, RELIEF),
+    new Control("blurred_layers",    "Blurred layers",        0, 1, 0, true, RELIEF),
+    new Control("grey_veil",          "Grey veil",          0, 1, 0, true, RELIEF),
+    new Control("grain",          "Grain",               0, 0.15f, 0, true, BOTH),
+    new Control("lines",            "Lines",                0, 1, 0.7f, false, RELIEF),
+    new Control("rotation",           "Option: rotation",       0, 1, 0, false, RELIEF),
+    new Control("explosion",        "Option: explosion",     0, 1, 0, false, RELIEF),
+    new Control("blur_mm",          "Option: blur (mm)",     0.02f, 15, 0.05f, false, RELIEF),
+    new Control("fray_mm",    "Option: fray (mm)",   0, 20, 0, false, RELIEF),
+    new Control("layers",            "Overlays",              50, 1500, 0, true, PRISM),
+    new Control("hubs",              "Centers",               3, 60, 24, false, PRISM),
+    new Control("rays",              "Rays and wedges",       0, 1, 0.6f, false, PRISM),
+    new Control("layer_opacity",     "Overlay opacity",       0.1f, 2, 1, false, PRISM),
+    new Control("light_contrast",    "Light and shadow",      0, 2, 1, false, PRISM),
+    new Control("warm_cool",         "Warm and cool",         0, 2, 1, false, PRISM),
+    new Control("saturation",        "Saturation",            0, 1.6f, 1, false, PRISM),
+    new Control("glow",              "Glow",                  0, 1, 0.5f, false, PRISM),
+    new Control("softness_mm",       "Soft edges (mm)",       0, 40, 0, true, PRISM),
+    new Control("texture",           "Paint texture",         0, 1, 0.4f, false, PRISM),
   };
 
   public float definition = 0.7f;   // 0 diffuse .. 1 crisp
@@ -53,6 +68,22 @@ public class Settings {
   /** Also write a TIFF next to the PNG. */
   public boolean tiff = false;
   public String palette = "Coral";
+  /** "relief" = stacked shapes with shadows, "prism" = many translucent layers in zones of light and warmth. */
+  public String style = "relief";
+  /** Zones placed by hand for the prism style. Empty: zones follow the color seed. */
+  public final ArrayList<Zone> zones = new ArrayList<Zone>();
+
+  public boolean isPrism() { return style.equals("prism"); }
+
+  /** The zones in use, either placed by hand or derived from the color seed. */
+  public ArrayList<Zone> activeZones() { return zones.isEmpty() ? Zone.random(seedColor) : zones; }
+
+  /** The controls of the current style. */
+  public ArrayList<Control> controls() {
+    ArrayList<Control> list = new ArrayList<Control>();
+    for (Control r : CONTROLS) if (r.style == BOTH || r.style == (isPrism() ? PRISM : RELIEF)) list.add(r);
+    return list;
+  }
   /** Detail controls pinned by hand. Everything else follows a master control or its default. */
   public final TreeMap<String, Float> pinned = new TreeMap<String, Float>();
 
@@ -76,6 +107,8 @@ public class Settings {
       case "blurred_layers":   return Math.min(1, 0.35f + 0.85f * diffusion);
       case "grey_veil":       return 0.55f * diffusion;
       case "grain":           return 0.012f + 0.03f * diffusion;
+      case "layers":          return 300 + 600 * chaos;
+      case "softness_mm":     return 26 * diffusion * diffusion;
       default:                return control(key).defaultValue;
     }
   }
@@ -112,9 +145,15 @@ public class Settings {
     for (Map.Entry<String, Float> e : pinned.entrySet()) f.setFloat(e.getKey(), e.getValue());
     o.setJSONObject("pinned", f);
     o.setString("palette", palette);
+    o.setString("style", style);
+    if (!zones.isEmpty()) {
+      JSONArray list = new JSONArray();
+      for (Zone z : zones) list.append(z.toJson());
+      o.setJSONArray("zones", list);
+    }
     // For information only: all effective values. Loading uses "master" and "pinned".
     JSONObject w = new JSONObject();
-    for (Control r : CONTROLS) w.setFloat(r.key, value(r.key));
+    for (Control r : controls()) w.setFloat(r.key, value(r.key));
     o.setJSONObject("effective", w);
     return o;
   }
@@ -138,6 +177,11 @@ public class Settings {
     s.order = clamp(master.getFloat("order", 1), 0, 1);
     for (Control r : CONTROLS)
       if (pinned.hasKey(r.key)) s.pinned.put(r.key, clamp(pinned.getFloat(r.key), r.min, r.max));
+    s.style = o.getString("style", "relief").equals("prism") ? "prism" : "relief";
+    if (o.hasKey("zones")) {
+      JSONArray list = o.getJSONArray("zones");
+      for (int i = 0; i < list.size(); i++) s.zones.add(Zone.fromJson(list.getJSONObject(i)));
+    }
     String version = o.getString("version", "");
     // The default motion angle was 0 up to 0.3.0
     if ((version.startsWith("0.2") || version.equals("0.3.0")) && !s.pinned.containsKey("motion_deg")) s.pinned.put("motion_deg", 0f);
