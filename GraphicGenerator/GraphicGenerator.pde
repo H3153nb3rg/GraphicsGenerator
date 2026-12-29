@@ -137,10 +137,12 @@ void exportPrint() {
       exportRenderer = r;
       short[] rgb = r.render(0, 0, px, w, h);
       exportRenderer = null;
-      message = "Writing TIFF";
-      Export.tiff(new File(folder, name + ".tif"), rgb, w, h, s.dpi);
       message = "Writing PNG";
-      Export.png(new File(folder, name + ".png"), rgb, w, h, s.dpi);
+      Export.png(new File(folder, name + ".png"), rgb, w, h, s.dpi, s.bits);
+      if (s.tiff) {
+        message = "Writing TIFF";
+        Export.tiff(new File(folder, name + ".tif"), rgb, w, h, s.dpi, s.bits);
+      }
       if (!saveJSONObject(s.toJson(), new File(folder, name + ".json").getAbsolutePath())) throw new java.io.IOException("JSON was not saved");
       message = "Done in " + (System.currentTimeMillis() - t) / 1000 + " s: output/" + name;
     } catch (Throwable e) {

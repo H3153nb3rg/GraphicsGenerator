@@ -1,4 +1,4 @@
-Graphic Generator 0.3.0
+Graphic Generator 0.3.1
 
 Getting started
   1. Install Processing 4: https://processing.org/download/
@@ -17,10 +17,11 @@ Controls
   P changes the palette, G the format, M switches the passepartout on and off.
   Click the image to see that spot at print resolution, click again to return.
   S saves the settings, O opens them. The folder examples contains eight settings files to try.
-  D exports TIFF and PNG (16 bit, sRGB profile, correct dpi) plus the matching JSON file.
+  D exports a lossless PNG (8 bit, sRGB profile, correct dpi) plus the matching JSON file.
 
 All files are written to the subfolder output.
 Width, height, margin and dpi (72 to 720) can be changed in the JSON file under "format".
+Under "export", "bits": 16 writes 16 bits per channel (about five times larger) and "tiff": true adds a TIFF.
 
 Printing
-  Print the TIFF at 100% size, without scaling.
+  Print the PNG at 100% size, without scaling.

@@ -7,17 +7,26 @@ import javax.imageio.*;
 import javax.imageio.metadata.*;
 import javax.imageio.stream.*;
 
-/** Writes 16-bit RGB as TIFF and PNG, with dpi and an embedded sRGB profile. */
+/** Writes RGB with 8 or 16 bits per channel as PNG and TIFF, with dpi and an embedded sRGB profile. */
 public class Export {
 
-  static BufferedImage toBuffered(short[] rgb, int w, int h) {
-    ComponentColorModel cm = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_sRGB), false, false, Transparency.OPAQUE, DataBuffer.TYPE_USHORT);
-    WritableRaster r = Raster.createInterleavedRaster(new DataBufferUShort(rgb, rgb.length), w, h, w * 3, 3, new int[] {0, 1, 2}, null);
+  static BufferedImage toBuffered(short[] rgb, int w, int h, int bits) {
+    ColorSpace cs = ColorSpace.getInstance(ColorSpace.CS_sRGB);
+    int type = bits == 16 ? DataBuffer.TYPE_USHORT : DataBuffer.TYPE_BYTE;
+    DataBuffer data;
+    if (bits == 16) data = new DataBufferUShort(rgb, rgb.length);
+    else {
+      byte[] b = new byte[rgb.length];
+      for (int i = 0; i < b.length; i++) b[i] = (byte) (((rgb[i] & 0xFFFF) + 128) / 257);
+      data = new DataBufferByte(b, b.length);
+    }
+    ComponentColorModel cm = new ComponentColorModel(cs, false, false, Transparency.OPAQUE, type);
+    WritableRaster r = Raster.createInterleavedRaster(data, w, h, w * 3, 3, new int[] {0, 1, 2}, null);
     return new BufferedImage(cm, r, false, null);
   }
 
-  public static void tiff(File target, short[] rgb, int w, int h, int dpi) throws IOException {
-    BufferedImage im = toBuffered(rgb, w, h);
+  public static void tiff(File target, short[] rgb, int w, int h, int dpi, int bits) throws IOException {
+    BufferedImage im = toBuffered(rgb, w, h, bits);
     ImageWriter wr = ImageIO.getImageWritersByFormatName("tiff").next();
     ImageWriteParam p = wr.getDefaultWriteParam();
     p.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
@@ -49,10 +58,12 @@ public class Export {
     return f;
   }
 
-  public static void png(File target, short[] rgb, int w, int h, int dpi) throws IOException {
-    BufferedImage im = toBuffered(rgb, w, h);
+  public static void png(File target, short[] rgb, int w, int h, int dpi, int bits) throws IOException {
+    BufferedImage im = toBuffered(rgb, w, h, bits);
     ImageWriter wr = ImageIO.getImageWritersByFormatName("png").next();
     ImageWriteParam p = wr.getDefaultWriteParam();
+    p.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+    p.setCompressionQuality(0);          // smallest file, PNG stays lossless
     IIOMetadata md = wr.getDefaultImageMetadata(new ImageTypeSpecifier(im), p);
     String fmt = "javax_imageio_png_1.0";
     IIOMetadataNode root = new IIOMetadataNode(fmt);

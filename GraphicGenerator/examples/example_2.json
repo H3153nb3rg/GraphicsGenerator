@@ -39,7 +39,11 @@
     "dpi": 360
   },
   "palette": "Coral",
-  "version": "0.3.0",
+  "version": "0.3.1",
+  "export": {
+    "tiff": false,
+    "bits": 8
+  },
   "master": {
     "definition": 0.699999988079071,
     "order": 0.800000011920929

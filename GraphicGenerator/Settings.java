@@ -3,7 +3,7 @@ import processing.data.*;
 
 /** All settings of one image. Can be saved to and loaded from JSON without loss. */
 public class Settings {
-  public static final String VERSION = "0.3.0";
+  public static final String VERSION = "0.3.1";
 
   /** A detail control: JSON key, label, range, default value. */
   public static class Control {
@@ -29,7 +29,7 @@ public class Settings {
     new Control("shadow_length",   "Shadow length",        0, 4, 1.7f, false),
     new Control("light_deg",        "Light angle (deg)",  0, 360, 40, false),
     new Control("motion_mm",        "Motion (mm)",         0, 120, 0, true),
-    new Control("motion_deg",     "Motion angle (deg)",     0, 180, 0, false),
+    new Control("motion_deg",     "Motion angle (deg)",     0, 180, 90, false),
     new Control("angle_step",        "Angle step per layer",  0, 90, 0, false),
     new Control("blurred_layers",    "Blurred layers",        0, 1, 0, true),
     new Control("grey_veil",          "Grey veil",          0, 1, 0, true),
@@ -48,6 +48,10 @@ public class Settings {
   /** Passepartout: white margin around the image, can be switched on and off. */
   public boolean passepartout = true;
   public int dpi = 360;
+  /** Bits per channel of the exported files: 8 or 16. */
+  public int bits = 8;
+  /** Also write a TIFF next to the PNG. */
+  public boolean tiff = false;
   public String palette = "Coral";
   /** Detail controls pinned by hand. Everything else follows a master control or its default. */
   public final TreeMap<String, Float> pinned = new TreeMap<String, Float>();
@@ -96,6 +100,10 @@ public class Settings {
     format.setBoolean("passepartout", passepartout);
     format.setInt("dpi", dpi);
     o.setJSONObject("format", format);
+    JSONObject export = new JSONObject();
+    export.setInt("bits", bits);
+    export.setBoolean("tiff", tiff);
+    o.setJSONObject("export", export);
     JSONObject master = new JSONObject();
     master.setFloat("definition", definition);
     master.setFloat("order", order);
@@ -123,11 +131,17 @@ public class Settings {
     s.marginMm = clamp(format.getFloat("margin_mm", 25), 0, Math.min(s.widthMm, s.heightMm) * 0.3f);
     s.passepartout = format.getBoolean("passepartout", true);
     s.dpi = (int) clamp(format.getInt("dpi", 360), 72, 720);
+    JSONObject export = part(o, "export");
+    s.bits = export.getInt("bits", 8) == 16 ? 16 : 8;
+    s.tiff = export.getBoolean("tiff", false);
     s.definition = clamp(master.getFloat("definition", 1), 0, 1);
     s.order = clamp(master.getFloat("order", 1), 0, 1);
     for (Control r : CONTROLS)
       if (pinned.hasKey(r.key)) s.pinned.put(r.key, clamp(pinned.getFloat(r.key), r.min, r.max));
-    if (o.getString("version", "").startsWith("0.2")) {
+    String version = o.getString("version", "");
+    // The default motion angle was 0 up to 0.3.0
+    if ((version.startsWith("0.2") || version.equals("0.3.0")) && !s.pinned.containsKey("motion_deg")) s.pinned.put("motion_deg", 0f);
+    if (version.startsWith("0.2")) {
       // 0.2 blurred every layer and used other curves: keep those images close to what they were
       JSONObject old = part(o, "effective");
       for (String key : new String[] {"count", "motion_mm"})

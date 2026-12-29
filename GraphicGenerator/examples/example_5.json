@@ -22,7 +22,10 @@
     "light_deg": 40,
     "shape_size": 1
   },
-  "pinned": {"count": 42},
+  "pinned": {
+    "motion_deg": 0,
+    "count": 42
+  },
   "seeds": {
     "layout": 4,
     "color": 4,
@@ -36,7 +39,11 @@
     "dpi": 360
   },
   "palette": "Night",
-  "version": "0.3.0",
+  "version": "0.3.1",
+  "export": {
+    "tiff": false,
+    "bits": 8
+  },
   "master": {
     "definition": 0.699999988079071,
     "order": 0.5
