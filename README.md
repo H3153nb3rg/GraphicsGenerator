@@ -39,4 +39,4 @@ method of [Stripes](https://github.com/H3153nb3rg/Stripes), and the palette file
 | `docs/concept.md` | Concept from the start of the project (German) |
 | `docs/images/` | Previews of all versions |
 
-Every version has a tag, from `v0.1.0` to `v0.5.0`.
+Every version from 0.1.0 on is a commit of its own in the history.
