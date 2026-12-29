@@ -1,4 +1,4 @@
-// Graphic Generator 0.4
+// Graphics Generator 0.5
 // Controls on the left, preview on the right. Start with the Play button in Processing 4.
 // Scenes, renderers and export live in the .java tabs and work in millimeters.
 
@@ -35,7 +35,7 @@ String dragging = null;
 boolean zonesMode = false;
 int zone = -1;                 // selected zone
 boolean movingZone = false;
-String otherPalette = "Spectrum";   // palette of the style that is not shown
+Palette otherPalette = Palette.find("Spectrum");   // palette of the style that is not shown
 PFont regularFont, boldFont;
 
 void settings() {
@@ -43,11 +43,12 @@ void settings() {
 }
 
 void setup() {
-  surface.setTitle("Graphic Generator " + Settings.VERSION);
+  surface.setTitle("Graphics Generator " + Settings.VERSION);
   surface.setResizable(true);
+  loadPalettes();
   regularFont = createFont("SansSerif", 12, true);
   boldFont = createFont("SansSerif.bold", 12, true);
-  String[] labels = { "New layout (A)", "New colors (F)", "New texture (T)", "Palette (P)", "Release all (R)", "Zoom 100% (L)", "Passepartout (M)", "Format (G)", "Style (V)", "Zones (Z)", "Open settings (O)", "Save settings (S)" };
+  String[] labels = { "New layout (A)", "New colors (F)", "New texture (T)", "Colors (P)", "Release all (R)", "Zoom 100% (L)", "Passepartout (M)", "Format (G)", "Style (V)", "Zones (Z)", "Open settings (O)", "Save settings (S)" };
   String hotkeys = "aftprlmgvzos";
   for (int i = 0; i < labels.length; i++)
     buttons.add(new Button(labels[i], hotkeys.charAt(i), 15 + (i % 2) * 152, 0, 146, 26, i / 2));
@@ -55,8 +56,9 @@ void setup() {
 }
 
 void draw() {
-  if (loadedSettings != null) { st = loadedSettings; loadedSettings = null; dirty = true; }
+  if (loadedSettings != null) { st = loadedSettings; loadedSettings = null; colorTab = st.colors.source; zone = -1; dirty = true; }
   if (width != lastW || height != lastH) { lastW = width; lastH = height; dirty = true; }
+  takeImage();
   if (newPreview != null) { preview = newPreview; newPreview = null; }
   if (dirty && !rendering && !exporting) startPreview();
 
@@ -64,6 +66,8 @@ void draw() {
   if (preview != null) image(preview, previewX, previewY, previewW, previewH);
   if (zonesMode) drawZones();
   drawPanel();
+  if (colorsOpen) drawColors(); else areas.clear();
+  drawBusy();
 }
 
 // ---------- preview ----------
@@ -72,14 +76,14 @@ void startPreview() {
   dirty = false;
   rendering = true;
   final Settings s = st.copy();
-  final float availW = max(100, width - PANEL - 40), availH = max(100, height - 40);
+  final float availW = max(100, previewRight() - PANEL - 40), availH = max(100, height - 40);
   float pxPerMm = min(availW / s.widthMm, availH / s.heightMm);
   final boolean zoom = zoomed;
   final int w = max(1, round(zoom ? availW : s.widthMm * pxPerMm)), h = max(1, round(zoom ? availH : s.heightMm * pxPerMm));
   final float px = zoom ? 25.4f / s.dpi : 1 / pxPerMm;
   final float ox = zoom ? zoomX - w * px / 2 : 0, oy = zoom ? zoomY - h * px / 2 : 0;
   previewW = w; previewH = h;
-  previewX = PANEL + (width - PANEL - w) / 2.0f;
+  previewX = PANEL + (previewRight() - PANEL - w) / 2.0f;
   previewY = (height - h) / 2.0f;
   final Renderer r = Renderer.create(s);
   activeRenderer = r;
@@ -170,9 +174,9 @@ void runAction(char k) {
     case 'f': st.seedColor = 1 + dice.nextInt(99999); break;
     case 't': st.seedTexture = 1 + dice.nextInt(99999); break;
     case 'p':
-      for (int i = 0; i < Palette.ALL.length; i++)
-        if (Palette.ALL[i].name.equals(st.palette)) { st.palette = Palette.ALL[(i + 1) % Palette.ALL.length].name; break; }
-      break;
+      colorsOpen = !colorsOpen; break;
+    case 'h': rollHarmony(); break;
+    case 'i': chooseImage(); return;
     case 'm': st.passepartout = !st.passepartout; break;
     case 'g': nextFormat(); break;
     case 'r': st.pinned.clear(); st.zones.clear(); zone = -1; break;
@@ -208,6 +212,7 @@ void invalidate() {
 }
 
 void keyPressed() {
+  if (editing != null) { typeKey(); return; }
   if (key != CODED) runAction(Character.toLowerCase(key));
   else if (zonesMode && zone >= 0) {
     if (keyCode == UP) changeZone(0, 0.05f);
@@ -218,6 +223,7 @@ void keyPressed() {
 }
 
 void mouseWheel(MouseEvent event) {
+  if (colorsOpen && mouseX >= colorsX()) { paletteScroll += event.getCount() > 0 ? 1 : -1; return; }
   int hit = zonesMode ? zoneAtMouse() : -1;
   if (hit < 0) return;
   zone = hit;
@@ -229,9 +235,11 @@ void mouseWheel(MouseEvent event) {
 
 void toggleStyle() {
   st.style = st.isPrism() ? "relief" : "prism";
-  String p = st.palette;
-  st.palette = otherPalette;
-  otherPalette = p;
+  if (st.colors.source == ColorSetup.FIXED) {
+    Palette p = st.colors.fixed;
+    st.colors.fixed = otherPalette;
+    otherPalette = p;
+  }
   zonesMode = false;
 }
 
@@ -305,6 +313,7 @@ void drawZones() {
 }
 
 void mousePressed() {
+  if (pressColors()) return;
   for (Button k : buttons) if (k.contains()) { runAction(k.hotkey); return; }
   if (mouseX < PANEL) {
     dragging = controlUnderMouse();
@@ -321,8 +330,8 @@ void mousePressed() {
   }
 }
 
-void mouseDragged() { if (dragging != null) drag(); else if (movingZone) moveZone(); }
-void mouseReleased() { dragging = null; movingZone = false; }
+void mouseDragged() { if (pressedArea != null) { if (pressedArea.drags) pressedArea.action.run(); } else if (dragging != null) drag(); else if (movingZone) moveZone(); }
+void mouseReleased() { pressedArea = null; dragging = null; movingZone = false; }
 
 // ---------- panel ----------
 
@@ -356,7 +365,7 @@ void drawPanel() {
   textFont(boldFont);
   fill(240);
   textAlign(LEFT, BASELINE);
-  text("Graphic Generator", 15, 26);
+  text("Graphics Generator", 15, 26);
   master("diffuse", "crisp", st.definition, MASTER_Y);
   master("chaos", "order", st.order, MASTER_Y + 42);
 
@@ -380,7 +389,7 @@ void drawPanel() {
   for (Button k : buttons) { k.y = bottom + k.row * 31; k.show(); }
   int y = bottom + 6 * 31 + 54;
   fill(150);
-  text("Style " + st.style + ", palette " + st.palette + ", layout " + st.seedLayout + ", color " + st.seedColor, 15, y);
+  text("Style " + st.style + ", layout " + st.seedLayout + ", color " + st.seedColor, 15, y);
   text(nf(st.widthMm, 0, 0) + " x " + nf(st.heightMm, 0, 0) + " mm, " + st.dpi + " dpi, " + (st.passepartout ? "margin " + nf(st.marginMm, 0, 0) + " mm" : "no margin"), 15, y + 17);
   Renderer r = exportRenderer;
   if (exporting && r != null) drawBar(15, y + 28, 298, r.progress, 0xFFF6B24E);

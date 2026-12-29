@@ -18,7 +18,7 @@ public class Scene {
 
   public Scene(Settings s) {
     this.s = s;
-    palette = Palette.find(s.palette);
+    palette = s.colors.palette();
     x0 = s.margin(); y0 = s.margin();
     b = s.widthMm - 2 * s.margin();
     h = s.heightMm - 2 * s.margin();

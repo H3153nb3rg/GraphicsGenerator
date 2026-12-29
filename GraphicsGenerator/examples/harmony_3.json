@@ -1,0 +1,62 @@
+{
+  "harmony": {
+    "base_hue": 124.2221450805664,
+    "base_chroma": 0.13709478080272675,
+    "rule": "Analogous",
+    "neutrals": 2,
+    "harmony_count": 8,
+    "base_light": 0.6414054036140442
+  },
+  "pinned": {},
+  "colors_in_use": [
+    "#7B9A2F",
+    "#83AB61",
+    "#667203",
+    "#92D281",
+    "#908F01",
+    "#246730",
+    "#B9AC4B",
+    "#238A52",
+    "#F0F3EB",
+    "#1C2212"
+  ],
+  "seeds": {
+    "layout": 2,
+    "color": 2,
+    "texture": 1
+  },
+  "format": {
+    "margin_mm": 25,
+    "passepartout": true,
+    "width_mm": 420,
+    "height_mm": 594,
+    "dpi": 360
+  },
+  "version": "0.5.0",
+  "master": {
+    "definition": 0.949999988079071,
+    "order": 0.44999998807907104
+  },
+  "effective": {
+    "saturation": 1,
+    "warm_cool": 1,
+    "layer_opacity": 1,
+    "texture": 0.4000000059604645,
+    "layers": 630,
+    "light_contrast": 1,
+    "grain": 0.013500000350177288,
+    "rays": 0.6000000238418579,
+    "softness_mm": 0.0650000274181366,
+    "glow": 0.5,
+    "shape_size": 1,
+    "hubs": 24
+  },
+  "palette": "Coral",
+  "style": "prism",
+  "export": {
+    "tiff": false,
+    "bits": 8
+  },
+  "color_source": "harmony",
+  "dark_ground": false
+}

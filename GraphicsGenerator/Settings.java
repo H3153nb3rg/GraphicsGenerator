@@ -3,7 +3,7 @@ import processing.data.*;
 
 /** All settings of one image. Can be saved to and loaded from JSON without loss. */
 public class Settings {
-  public static final String VERSION = "0.4.0";
+  public static final String VERSION = "0.5.0";
 
   /** A detail control: JSON key, label, range, default value. */
   public static class Control {
@@ -67,7 +67,8 @@ public class Settings {
   public int bits = 8;
   /** Also write a TIFF next to the PNG. */
   public boolean tiff = false;
-  public String palette = "Coral";
+  /** Fixed palette, harmony or picture. */
+  public ColorSetup colors = new ColorSetup();
   /** "relief" = stacked shapes with shadows, "prism" = many translucent layers in zones of light and warmth. */
   public String style = "relief";
   /** Zones placed by hand for the prism style. Empty: zones follow the color seed. */
@@ -144,7 +145,7 @@ public class Settings {
     JSONObject f = new JSONObject();
     for (Map.Entry<String, Float> e : pinned.entrySet()) f.setFloat(e.getKey(), e.getValue());
     o.setJSONObject("pinned", f);
-    o.setString("palette", palette);
+    colors.toJson(o);
     o.setString("style", style);
     if (!zones.isEmpty()) {
       JSONArray list = new JSONArray();
@@ -192,7 +193,7 @@ public class Settings {
         if (!s.pinned.containsKey(key) && old.hasKey(key)) s.pinned.put(key, clamp(old.getFloat(key), control(key).min, control(key).max));
       s.pinned.put("blurred_layers", 1f);
     }
-    s.palette = Palette.find(o.getString("palette", "Coral")).name;
+    s.colors = ColorSetup.fromJson(o);
     return s;
   }
 

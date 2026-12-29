@@ -14,7 +14,7 @@ public class PrismScene {
 
   public PrismScene(Settings s) {
     this.s = s;
-    palette = Palette.find(s.palette);
+    palette = s.colors.palette();
     zones = s.activeZones();
     x0 = s.margin(); y0 = s.margin();
     b = s.widthMm - 2 * s.margin(); h = s.heightMm - 2 * s.margin();
@@ -45,15 +45,22 @@ public class PrismScene {
 
   /** Color for warmth, light and hue from the ramps of the palette. */
   void color(float warmth, float light, float hue, float[] out) {
-    float[][][] ramps = palette.ramps();
+    float[][][][] ramps = palette.ramps();
     float t = Renderer.clamp01(light) * 4, w = Renderer.smooth(0.5f + warmth * 1.05f), u = Renderer.clamp01(hue);
     int i = Math.min(3, (int) t);
     t -= i;
     for (int k = 0; k < 3; k++) {
-      float cool = lerp(lerp(ramps[0][i][k], ramps[0][i + 1][k], t), lerp(ramps[1][i][k], ramps[1][i + 1][k], t), u);
-      float warm = lerp(lerp(ramps[2][i][k], ramps[2][i + 1][k], t), lerp(ramps[3][i][k], ramps[3][i + 1][k], t), u);
+      float cool = tone(ramps[0], i, t, u, k);
+      float warm = tone(ramps[1], i, t, u, k);
       out[k] = lerp(cool, warm, w);
     }
+  }
+
+  /** Blends between neighboring ramps (hue 0..1) and between two steps of lightness. */
+  private static float tone(float[][][] ramps, int step, float t, float hue, int channel) {
+    float v = hue * (ramps.length - 1);
+    int m = Math.min(ramps.length - 2, (int) v);
+    return lerp(lerp(ramps[m][step][channel], ramps[m][step + 1][channel], t), lerp(ramps[m + 1][step][channel], ramps[m + 1][step + 1][channel], t), v - m);
   }
 
   static float lerp(float a, float b, float t) { return a + (b - a) * t; }
